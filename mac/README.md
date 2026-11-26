@@ -16,10 +16,11 @@
    Python도 이때 함께 설치됩니다.
 
 3. **실행 권한 주기**
-   Windows에서 복사해 온 파일은 실행 권한이 없습니다. 터미널에 `chmod +x ` (끝에 공백 하나)를 입력하고, Finder에서 `web.command`를 터미널 창으로 끌어다 놓은 뒤 Enter를 누르세요.
-   ```bash
-   chmod +x /경로/mac/web.command
-   ```
+   - **`YT-mac.zip`으로 받았다면 이 단계는 건너뛰세요.** Finder에서 더블클릭해 압축을 풀면 실행 권한이 그대로 살아 있습니다.
+   - 폴더를 Windows에서 직접 복사해 왔다면(USB, 클라우드, 네트워크 공유 등) 실행 권한이 빠져 있어 "적절한 접근 권한이 없기 때문에 실행될 수 없습니다"라는 오류가 납니다. 터미널에 `chmod +x ` (끝에 공백 하나)를 입력하고, Finder에서 `web.command`를 터미널 창으로 끌어다 놓은 뒤 Enter를 누르세요.
+     ```bash
+     chmod +x /경로/web.command
+     ```
 
 4. **첫 실행 허용**
    `web.command`를 처음 더블클릭하면 "확인되지 않은 개발자" 경고가 나올 수 있습니다.
@@ -50,6 +51,7 @@ Windows 버전처럼 실행할 때마다 자동 업데이트하고 싶다면, yt
 
 ## 문제가 생기면
 
+- **"적절한 접근 권한이 없기 때문에 실행될 수 없습니다"**: 위의 3번(`chmod +x`)을 실행하세요.
 - **"Cannot listen on port 8765"**: 다운로더가 이미 다른 터미널 창에서 실행 중입니다. 그 창을 닫고 다시 실행하세요.
 - **"yt-dlp not found"**: 위의 2번(`brew install yt-dlp ffmpeg`)을 실행하세요.
 - **MP4 합치기·MP3 변환 실패**: ffmpeg가 없는 경우입니다. `brew install ffmpeg`

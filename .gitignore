@@ -19,3 +19,6 @@ MP4/
 
 # Python bytecode
 __pycache__/
+
+# Mac distribution zip (rebuild with: git -c core.autocrlf=false archive --format=zip --prefix=YT-mac/ -o YT-mac.zip HEAD:mac)
+YT-mac.zip

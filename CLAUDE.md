@@ -76,16 +76,34 @@ Windows 버전(루트)과 Mac 버전(`mac/`)이 있습니다. 화면과 동작�
 
 ## 개발할 때 참고
 
+### 파일 인코딩과 git
+
 - `server.ps1`은 ASCII만 쓰세요. PowerShell 5.1은 BOM 없는 UTF-8 파일의 한글을 깨뜨립니다. 한글은 `index.html`(UTF-8)에만 넣습니다.
 - `web.bat`도 ASCII로 저장합니다(`Set-Content -Encoding ASCII`).
+- 이 PC의 git은 `core.autocrlf=true`입니다. `.gitattributes`로 `*.command`, `*.py`, `*.sh`는 LF, `*.bat`는 CRLF로 고정했습니다. Mac 스크립트가 CRLF가 되면 bash가 `\r` 때문에 실행하지 못합니다.
+- `mac/web.command`와 `mac/web/server.py`는 git에 실행 권한(100755)으로 기록되어 있습니다. 새 실행 파일을 추가하면 `git update-index --chmod=+x <파일>`로 권한을 기록하세요.
+- `.gitignore`로 제외하는 것: `yt-dlp.exe`, `mac/yt-dlp_macos`(크고 자동 업데이트됨), 받은 미디어 파일, `__pycache__/`, `YT-mac.zip`.
+
+### Mac으로 옮기기
+
+- 폴더를 그냥 복사하면 안 됩니다. Windows 파일시스템에는 실행 권한이 없어서 Mac에서 "적절한 접근 권한이 없기 때문에 실행될 수 없습니다" 오류가 납니다. 이미 복사했다면 Mac에서 `chmod +x web.command`로 해결합니다.
+- 대신 git에서 zip을 만들어 보냅니다. git에 기록된 실행 권한(755)이 zip에 들어가고, Finder에서 압축을 풀면 그대로 살아 있습니다.
+  - 커밋된 내용으로: `git -c core.autocrlf=false archive --format=zip --prefix=YT-mac/ -o YT-mac.zip HEAD:mac`
+  - 커밋하지 않은 변경까지 넣으려면 `HEAD` 대신 `$(git stash create)`를 씁니다(변경이 없으면 빈 값이므로 `HEAD`를 쓰세요).
+- `-c core.autocrlf=false`를 빼면 안 됩니다. 하위 트리(`HEAD:mac`)를 묶을 때는 루트 `.gitattributes`가 적용되지 않아서 `web.command`가 CRLF로 바뀝니다.
+- 만든 뒤 Python `zipfile`로 `web.command`의 권한(`external_attr >> 16`이 `0o755`)과 LF 여부를 확인하세요.
+
+### 테스트
+
 - 테스트용 환경변수(두 서버 공통):
   - `YT_WEB_PORT`: 포트를 바꿉니다. 사용자가 8765에서 서버를 띄워 둔 상태라면 다른 포트(예: 8768)로 테스트하세요. Windows 서버를 같은 포트로 두 번 실행하면 "conflicts with an existing registration" 오류가 납니다.
   - `YT_WEB_NO_BROWSER=1`: 브라우저를 자동으로 열지 않습니다.
   - `YT_DLP`(Mac 서버만): 쓸 yt-dlp 경로를 지정합니다.
-- Mac 서버는 이 Windows PC에서도 시험할 수 있습니다: `YT_DLP=D:\...\yt-dlp.exe`로 지정하고 `C:\ProgramData\Anaconda3\python.exe mac\web\server.py`로 실행합니다(중지는 `taskkill` 경로를 탐).
+- 서버를 띄운 뒤 `/events` 연결을 하나 열어 두지 않으면, 페이지가 없다고 판단해 3초 뒤 종료될 수 있습니다.
+- Mac 서버는 이 Windows PC에서도 시험할 수 있습니다: `YT_DLP=D:\...\yt-dlp.exe`로 지정하고 `C:\ProgramData\Anaconda3\python.exe mac\web\server.py`로 실행합니다(중지는 `taskkill` 경로를 탐). 끝나면 생긴 `mac/web/__pycache__`를 지우세요.
 - HttpListener는 http.sys(System, PID 4)가 포트를 잡고 있습니다. 그래서 `Get-NetTCPConnection`으로 PID를 찾아 종료하는 방법은 쓸 수 없습니다. `server.ps1`을 실행 중인 powershell 프로세스를 찾아 종료하세요.
 - 실제 파일이 생기지 않게 테스트하려면 존재하지 않는 주소를 쓰면 됩니다. yt-dlp가 바로 실패하고 종료 코드 1을 냅니다.
   - 영상: `https://www.youtube.com/watch?v=zzzzzzzzzz0`
   - 재생목록: `https://www.youtube.com/playlist?list=PLzzzzzzzzzzzzzzzzzzzz`
-  - 재생목록 진행 표시를 확인하려면 `yt-dlp -s --playlist-items 1:3 <재생목록 주소>`의 출력을 `yt-web-out.log`에 써 넣고 `/status`를 보면 됩니다(`-s`는 파일을 받지 않음).
+- 재생목록 진행 표시를 확인하려면 `yt-dlp -s --playlist-items 1:3 <재생목록 주소>`의 출력을 임시 폴더의 `yt-web-out.log`에 써 넣고 `/status`를 보면 됩니다(`-s`는 파일을 받지 않음).
 - 로그에 나오는 "No supported JavaScript runtime" 경고는 yt-dlp 자체 경고입니다. deno 같은 JS 런타임이 없어서 일부 화질이 목록에 안 나올 수 있습니다. 웹페이지와는 관계없습니다.
