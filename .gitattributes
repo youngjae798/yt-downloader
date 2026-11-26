@@ -1,0 +1,7 @@
+# Mac scripts must keep LF endings, or bash/python fail on the stray \r.
+*.command text eol=lf
+*.py      text eol=lf
+*.sh      text eol=lf
+# Windows batch files run under cmd.exe.
+*.bat     text eol=crlf
+*.exe     binary

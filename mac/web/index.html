@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YT 다운로더</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1d2330; --muted: #6b7280;
+    --border: #dfe3ea; --accent: #e5322d; --accent-hover: #c92823;
+    --log-bg: #11151c; --log-text: #d5dae3; --ok: #16a34a; --err: #dc2626;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1217; --card: #181c23; --text: #e6e9ef; --muted: #9aa3b2;
+      --border: #2a303b; --log-bg: #0a0d12; --log-text: #c9d1dc;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", system-ui, sans-serif;
+  }
+  main { max-width: 760px; margin: 48px auto; padding: 0 16px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 20px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+  }
+  .row { display: flex; gap: 8px; }
+  input[type=url] {
+    flex: 1; min-width: 0; font-size: 15px; padding: 11px 12px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg); color: var(--text);
+  }
+  input[type=url]:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  button {
+    font: inherit; font-size: 15px; border-radius: 8px; padding: 0 16px;
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    cursor: pointer; white-space: nowrap;
+  }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .opts { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; gap: 8px; flex-wrap: wrap; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg label { padding: 7px 14px; font-size: 14px; cursor: pointer; }
+  .seg input { display: none; }
+  .seg input:checked + span { color: var(--accent); font-weight: 600; }
+  .status { font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .status.running .dot { background: var(--accent); animation: pulse 1s infinite; }
+  .status.ok { color: var(--ok); } .status.ok .dot { background: var(--ok); }
+  .status.err { color: var(--err); } .status.err .dot { background: var(--err); }
+  @keyframes pulse { 50% { opacity: .3; } }
+  pre {
+    margin: 16px 0 0; background: var(--log-bg); color: var(--log-text);
+    border-radius: 8px; padding: 12px; height: 340px; overflow: auto;
+    font: 12px/1.5 Menlo, "SF Mono", Monaco, monospace; white-space: pre-wrap; word-break: break-all;
+  }
+  @media (max-width: 520px) {
+    main { margin-top: 24px; }
+    .row { flex-wrap: wrap; }
+    .row input { flex-basis: 100%; }
+    .row button { flex: 1; padding: 10px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>YT 다운로더</h1>
+  <p class="sub">유튜브 주소를 넣고 다운로드를 누르세요. 재생목록 주소(<code>/playlist?list=...</code>)를 넣으면 목록의 영상을 차례로 모두 받습니다. 파일은 <span id="folder">이 프로그램이 있는</span> 폴더에 저장됩니다.</p>
+
+  <div class="card">
+    <form id="form" class="row">
+      <input id="url" type="url" placeholder="https://youtu.be/... 또는 https://www.youtube.com/playlist?list=..." required autofocus>
+      <button type="button" id="paste">붙여넣기</button>
+      <button type="button" id="clear">초기화</button>
+      <button type="submit" id="run" class="primary">다운로드</button>
+    </form>
+
+    <div class="opts">
+      <div class="seg">
+        <label><input type="radio" name="mode" value="mp4" checked><span>MP4 영상</span></label>
+        <label><input type="radio" name="mode" value="mp3"><span>MP3 음성</span></label>
+      </div>
+      <div class="row" style="align-items:center">
+        <div id="status" class="status"><span class="dot"></span><span id="statusText">대기 중</span></div>
+        <button type="button" id="stop" disabled style="padding:6px 12px">중지</button>
+      </div>
+    </div>
+
+    <pre id="log">로그가 여기에 표시됩니다.</pre>
+  </div>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let timer = null;
+
+  function setStatus(cls, text) {
+    $('status').className = 'status ' + cls;
+    $('statusText').textContent = text;
+  }
+
+  async function post(path, data) {
+    const r = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data || {})
+    });
+    return { ok: r.ok, status: r.status, body: await r.json().catch(() => ({})) };
+  }
+
+  async function poll() {
+    try {
+      const s = await (await fetch('/status')).json();
+      const log = $('log');
+      const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 20;
+      if (s.log) log.textContent = s.log;
+      if (s.folder) $('folder').textContent = s.folder;
+      if (atBottom) log.scrollTop = log.scrollHeight;
+
+      $('run').disabled = s.running;
+      $('stop').disabled = !s.running;
+      const pl = s.playlist;
+      if (s.running) {
+        setStatus('running', pl ? `재생목록 다운로드 중... (${pl.index}/${pl.total})` : '다운로드 중...');
+      } else {
+        clearInterval(timer); timer = null;
+        if (pl && pl.finished) {
+          // yt-dlp skips unavailable videos and keeps going, then exits with 1.
+          if (pl.errors > 0) setStatus('err', `재생목록 완료 (${pl.total}개 중 ${pl.errors}개 실패)`);
+          else setStatus('ok', `재생목록 완료 (${pl.total}개)`);
+        }
+        else if (s.exitCode === 0) setStatus('ok', '완료');
+        else if (s.exitCode !== null && s.exitCode !== undefined) setStatus('err', '실패 (코드 ' + s.exitCode + ')');
+        else setStatus('', '대기 중');
+      }
+    } catch (e) {
+      setStatus('err', '서버에 연결할 수 없습니다');
+      clearInterval(timer); timer = null;
+    }
+  }
+
+  function startPolling() {
+    if (!timer) timer = setInterval(poll, 1000);
+    poll();
+  }
+
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const url = $('url').value.trim();
+    const mode = document.querySelector('input[name=mode]:checked').value;
+    $('run').disabled = true;
+    $('log').textContent = '시작하는 중...';
+    const r = await post('/run', { url, mode });
+    if (!r.ok) {
+      $('run').disabled = false;
+      setStatus('err', r.status === 409 ? '이미 다운로드 중입니다' :
+                       r.status === 400 ? '주소가 올바르지 않습니다' : '실행 실패');
+      return;
+    }
+    startPolling();
+  });
+
+  $('stop').addEventListener('click', async () => {
+    await post('/stop');
+    poll();
+  });
+
+  $('paste').addEventListener('click', async () => {
+    try { $('url').value = (await navigator.clipboard.readText()).trim(); $('url').focus(); }
+    catch { $('url').focus(); }
+  });
+
+  $('clear').addEventListener('click', () => {
+    $('url').value = '';
+    $('url').focus();
+    if (!timer) {   // leave the log alone while a download is running
+      $('log').textContent = '로그가 여기에 표시됩니다.';
+      setStatus('', '대기 중');
+    }
+  });
+
+  // Keep a connection open so the server knows this page is open.
+  // When every page is closed, the server (and its CMD window) shuts down.
+  let events = null;
+  const connect = () => { if (!events) events = new EventSource('/events'); };
+  connect();
+  window.addEventListener('pagehide', () => { if (events) { events.close(); events = null; } });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) connect(); });
+
+  // Pick up an in-progress download if the page is reloaded.
+  poll().then(() => { if ($('run').disabled) startPolling(); });
+</script>
+</body>
+</html>

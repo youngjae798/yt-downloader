@@ -1,0 +1,21 @@
+# yt-dlp binaries: large and self-updating (-U), so download them separately
+yt-dlp.exe
+mac/yt-dlp_macos
+
+# Downloaded media and partial downloads
+*.mp4
+*.mp3
+*.m4a
+*.webm
+*.mkv
+*.part
+*.ytdl
+*.temp.*
+MP3/
+MP4/
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Python bytecode
+__pycache__/

@@ -1,0 +1,91 @@
+# YT 다운로더
+
+yt-dlp로 유튜브 영상(MP4)이나 음성(MP3)을 받는 개인용 도구입니다. 브라우저 페이지에 주소를 넣고 버튼을 누르면 이 컴퓨터에서 yt-dlp가 실행됩니다. 재생목록 주소를 넣으면 목록의 영상을 차례로 모두 받습니다.
+
+Windows 버전(루트)과 Mac 버전(`mac/`)이 있습니다. 화면과 동작은 같게 맞춰 두었으니 **한쪽을 고치면 다른 쪽에도 같은 변경을 적용하세요.**
+
+## 파일 구성
+
+| 파일 | 역할 |
+|---|---|
+| `web.bat` | Windows 실행용. 더블클릭하면 서버가 켜지고 브라우저가 열림 |
+| `web/server.ps1` | Windows 로컬 웹서버(PowerShell 5.1, `System.Net.HttpListener`). 설치할 것 없음 |
+| `web/index.html` | Windows 화면. 주소 입력, 붙여넣기 / 초기화 / 다운로드 / 중지 버튼, MP4·MP3 선택, 실시간 로그 |
+| `yt-dlp.exe` | 다운로더 본체. 실행할 때마다 `-U`로 자동 업데이트됨. git에는 넣지 않음(`.gitignore`) |
+| `mac/web.command` | Mac 실행용. Finder에서 더블클릭 |
+| `mac/web/server.py` | Mac 로컬 웹서버(Python 표준 라이브러리만 사용) |
+| `mac/web/index.html` | Mac 화면. Windows 화면과 거의 같음(글꼴, 저장 폴더 표시 방식만 다름) |
+| `mac/README.md` | Mac 사용자용 설치·사용 안내 |
+
+다운로드한 파일은 프로그램 폴더에 저장됩니다. Windows는 `web/`의 상위 폴더(`yt-dlp.exe`가 있는 곳), Mac은 `mac/` 폴더입니다. 이 폴더가 yt-dlp의 작업 폴더입니다.
+
+## yt-dlp 옵션
+
+| | Windows (`server.ps1`의 `$modes`) | Mac (`server.py`의 `MODES`) |
+|---|---|---|
+| MP4 | `-vU -f bestvideo+bestaudio --merge-output-format mp4` | 같음 |
+| MP3 | `-vU -x --audio-format mp3` | 같음 |
+| 공통 | `--no-playlist --encoding utf-8` | `--no-playlist` |
+
+- `--encoding utf-8`(Windows만): 이 옵션이 없으면 한글 제목이 로그에서 cp949로 깨집니다.
+- `--no-playlist`: 재생목록 안에서 복사한 `watch?v=...&list=...` 주소는 그 영상 하나만 받습니다. `/playlist?list=...` 주소에는 영향이 없어 목록 전체를 받습니다.
+- Mac은 Homebrew로 설치한 yt-dlp가 스스로 업데이트하지 않으므로 `-vU` 대신 `-v`를 씁니다. `mac/` 폴더에 `yt-dlp_macos` 파일이 있으면 그 파일을 `-vU`로 실행합니다.
+- MP4 합치기와 MP3 변환에는 ffmpeg가 필요합니다. Windows는 PATH에 잡혀 있어 동작합니다.
+
+## 재생목록
+
+- yt-dlp가 재생목록 주소에서 목록을 직접 읽어 영상을 하나씩 차례로 받습니다. 공유 버튼으로 각 영상 주소를 따로 구할 필요는 없습니다.
+- `/status`의 `playlist`(`{title, index, total, errors, finished}`)는 yt-dlp 출력에서 계산합니다. 재생목록이 아니면 `null`입니다.
+  - stdout: `Downloading playlist: <제목>`, `Downloading item N of M`, `Finished downloading playlist`
+  - stderr: `ERROR:`로 시작하는 줄의 개수 = 실패한 영상 수
+- 받을 수 없는 영상(비공개·삭제 등)은 건너뛰고 계속 받습니다. 이 경우 끝나고 나면 종료 코드가 1이 되므로, 화면에는 "재생목록 완료 (N개 중 K개 실패)"로 표시합니다.
+- 진행 중에는 "재생목록 다운로드 중... (3/47)"로 표시합니다. 중지 버튼은 남은 영상까지 모두 멈춥니다.
+
+## 서버 동작 (Windows와 Mac 공통)
+
+- `localhost:8765`에서만 대기합니다. 외부에서는 접속할 수 없습니다.
+- 엔드포인트
+  - `GET /`: index.html. 요청할 때마다 파일을 새로 읽으므로 HTML만 고쳤다면 서버를 재시작하지 않고 새로고침만 하면 됩니다.
+  - `GET /status`: `{running, exitCode, job, playlist, log}`(Mac은 `folder` 추가). 로그는 마지막 200줄.
+  - `POST /run`: `{url, mode}`. 다운로드가 진행 중이면 409, 주소가 잘못됐으면 400.
+  - `POST /stop`: yt-dlp와 하위 프로세스(ffmpeg)를 함께 종료. Windows는 `taskkill /T /F`, Mac은 프로세스 그룹에 SIGTERM.
+  - `GET /events`: 페이지가 열려 있는지 감지하는 연결(아래 참고).
+- 다운로드는 한 번에 하나만 실행됩니다.
+- 로그는 임시 폴더의 `yt-web-out.log`(stdout)와 `yt-web-err.log`(stderr)에 기록됩니다. 화면에는 stderr 다음에 stdout을 이어서 보여주므로 실제 출력 순서와 다를 수 있습니다(알려진 한계).
+- 화면의 저장 폴더 안내:
+  - Windows: `index.html`의 `{{ROOT}}`를 서버가 `GET /`에서 실제 경로로 바꿔 넣습니다.
+  - Mac: `/status`의 `folder` 값을 페이지가 `#folder`에 채웁니다.
+  - 둘 다 폴더를 옮겨도 표시가 자동으로 맞습니다.
+
+### 보안
+
+- `POST /run`과 `POST /stop`은 `Content-Type: application/json`일 때만 받습니다. 이렇게 하면 브라우저가 CORS 사전 요청을 보내야 하는데 서버가 응답하지 않으므로, 다른 웹사이트가 몰래 다운로드를 실행할 수 없습니다.
+- `Host` 헤더 검사로 DNS 리바인딩을 막습니다. Windows는 HttpListener의 `http://localhost:포트/` 접두사가 이 검사를 하고, Mac은 `server.py`가 직접 검사합니다(`localhost`, `127.0.0.1`만 허용).
+- URL은 `^https?://[^\s"]+$`인지 검사합니다.
+  - Windows: 따옴표로 감싸서 `Start-Process`에 넘깁니다. cmd를 거치지 않으므로 `&`가 들어 있어도 안전합니다.
+  - Mac: 인자 목록으로 `subprocess.Popen`에 넘깁니다(셸을 거치지 않음).
+
+### 페이지를 닫으면 자동 종료
+
+- 페이지는 `EventSource('/events')` 연결을 열어 둡니다. 서버는 1초마다 각 연결에 `: ping`을 써 보고, 쓰기가 실패하면 그 페이지가 닫힌 것으로 봅니다.
+- 열린 페이지가 하나도 없고 다운로드도 진행 중이 아닌 상태가 3초 이어지면 종료 코드 0으로 끝납니다. 3초는 새로고침한 페이지가 다시 연결할 시간입니다.
+  - `web.bat`은 종료 코드가 0이면 그대로 닫히고, 오류(1)일 때만 `pause`로 창을 남깁니다.
+  - `web.command`는 오류일 때 키 입력을 기다리고, 정상 종료면 osascript로 자기 터미널 창을 닫습니다.
+- 다운로드 중에 페이지를 닫으면 다운로드가 끝날 때까지 기다렸다가 종료합니다(이 경로는 아직 실제로 테스트하지 않음).
+- 처음에는 `pagehide`에서 `fetch(keepalive)`로 종료 신호(`/bye`)를 보내는 방식을 썼습니다. 그런데 탭을 닫을 때 이 신호가 오지 않는 경우가 있었습니다. 하트비트 방식은 백그라운드 탭의 타이머가 1분에 한 번으로 느려져서 쓰지 않았습니다. 그래서 연결을 계속 열어 두는 방식으로 바꿨습니다.
+
+## 개발할 때 참고
+
+- `server.ps1`은 ASCII만 쓰세요. PowerShell 5.1은 BOM 없는 UTF-8 파일의 한글을 깨뜨립니다. 한글은 `index.html`(UTF-8)에만 넣습니다.
+- `web.bat`도 ASCII로 저장합니다(`Set-Content -Encoding ASCII`).
+- 테스트용 환경변수(두 서버 공통):
+  - `YT_WEB_PORT`: 포트를 바꿉니다. 사용자가 8765에서 서버를 띄워 둔 상태라면 다른 포트(예: 8768)로 테스트하세요. Windows 서버를 같은 포트로 두 번 실행하면 "conflicts with an existing registration" 오류가 납니다.
+  - `YT_WEB_NO_BROWSER=1`: 브라우저를 자동으로 열지 않습니다.
+  - `YT_DLP`(Mac 서버만): 쓸 yt-dlp 경로를 지정합니다.
+- Mac 서버는 이 Windows PC에서도 시험할 수 있습니다: `YT_DLP=D:\...\yt-dlp.exe`로 지정하고 `C:\ProgramData\Anaconda3\python.exe mac\web\server.py`로 실행합니다(중지는 `taskkill` 경로를 탐).
+- HttpListener는 http.sys(System, PID 4)가 포트를 잡고 있습니다. 그래서 `Get-NetTCPConnection`으로 PID를 찾아 종료하는 방법은 쓸 수 없습니다. `server.ps1`을 실행 중인 powershell 프로세스를 찾아 종료하세요.
+- 실제 파일이 생기지 않게 테스트하려면 존재하지 않는 주소를 쓰면 됩니다. yt-dlp가 바로 실패하고 종료 코드 1을 냅니다.
+  - 영상: `https://www.youtube.com/watch?v=zzzzzzzzzz0`
+  - 재생목록: `https://www.youtube.com/playlist?list=PLzzzzzzzzzzzzzzzzzzzz`
+  - 재생목록 진행 표시를 확인하려면 `yt-dlp -s --playlist-items 1:3 <재생목록 주소>`의 출력을 `yt-web-out.log`에 써 넣고 `/status`를 보면 됩니다(`-s`는 파일을 받지 않음).
+- 로그에 나오는 "No supported JavaScript runtime" 경고는 yt-dlp 자체 경고입니다. deno 같은 JS 런타임이 없어서 일부 화질이 목록에 안 나올 수 있습니다. 웹페이지와는 관계없습니다.
