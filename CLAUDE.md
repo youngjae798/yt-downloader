@@ -91,6 +91,7 @@ Windows 버전(루트)과 Mac 버전(`mac/`)이 있습니다. 화면과 동작�
   - 커밋된 내용으로: `git -c core.autocrlf=false archive --format=zip --prefix=YT-mac/ -o YT-mac.zip HEAD:mac`
   - 커밋하지 않은 변경까지 넣으려면 `HEAD` 대신 `$(git stash create)`를 씁니다(변경이 없으면 빈 값이므로 `HEAD`를 쓰세요).
 - `-c core.autocrlf=false`를 빼면 안 됩니다. 하위 트리(`HEAD:mac`)를 묶을 때는 루트 `.gitattributes`가 적용되지 않아서 `web.command`가 CRLF로 바뀝니다.
+- 인터넷·메신저·AirDrop으로 보낸 zip은 격리 속성(`com.apple.quarantine`)이 붙어, 서명 없는 `web.command`를 Gatekeeper가 막습니다("확인되지 않은 개발자"). 서명·공증에는 유료 Apple 개발자 계정이 필요하므로 하지 않고, 사용자가 처음 한 번 허용하게 안내합니다(`mac/README.md` 4번: 우클릭 열기 / 시스템 설정의 "그래도 열기" / `xattr -cr <폴더>`). USB로 옮기면 보통 격리 속성이 붙지 않습니다.
 - 만든 뒤 Python `zipfile`로 `web.command`의 권한(`external_attr >> 16`이 `0o755`)과 LF 여부를 확인하세요.
 
 ### 테스트
