@@ -12,6 +12,7 @@ Windows 버전(루트)과 Mac 버전(`mac/`)이 있습니다. 화면과 동작�
 | `web/server.ps1` | Windows 로컬 웹서버(PowerShell 5.1, `System.Net.HttpListener`). 설치할 것 없음 |
 | `web/index.html` | Windows 화면. 주소 입력, 붙여넣기 / 초기화 / 다운로드 / 중지 버튼, MP4·MP3 선택, 실시간 로그 |
 | `yt-dlp.exe` | 다운로더 본체. 실행할 때마다 `-U`로 자동 업데이트됨. git에는 넣지 않음(`.gitignore`) |
+| `ffmpeg.exe`, `ffprobe.exe` | MP4 합치기·MP3 변환용. `yt-dlp.exe` 옆에 두어 PATH 설정 없이 동작. git에는 넣지 않음(`.gitignore`) |
 | `mac/web.command` | Mac 실행용. Finder에서 더블클릭 |
 | `mac/web/server.py` | Mac 로컬 웹서버(Python 표준 라이브러리만 사용) |
 | `mac/web/index.html` | Mac 화면. Windows 화면과 거의 같음(글꼴, 저장 폴더 표시 방식만 다름) |
@@ -30,7 +31,7 @@ Windows 버전(루트)과 Mac 버전(`mac/`)이 있습니다. 화면과 동작�
 - `--encoding utf-8`(Windows만): 이 옵션이 없으면 한글 제목이 로그에서 cp949로 깨집니다.
 - `--no-playlist`: 재생목록 안에서 복사한 `watch?v=...&list=...` 주소는 그 영상 하나만 받습니다. `/playlist?list=...` 주소에는 영향이 없어 목록 전체를 받습니다.
 - Mac은 Homebrew로 설치한 yt-dlp가 스스로 업데이트하지 않으므로 `-vU` 대신 `-v`를 씁니다. `mac/` 폴더에 `yt-dlp_macos` 파일이 있으면 그 파일을 `-vU`로 실행합니다.
-- MP4 합치기와 MP3 변환에는 ffmpeg가 필요합니다. Windows는 PATH에 잡혀 있어 동작합니다.
+- MP4 합치기와 MP3 변환에는 ffmpeg가 필요합니다. Windows는 `ffmpeg.exe`·`ffprobe.exe`를 `yt-dlp.exe`와 같은 폴더에 두었습니다(원본은 이 PC의 `C:\ffmpeg\bin`, gyan.dev essentials 빌드). Windows는 실행 파일과 같은 폴더를 PATH보다 먼저 찾으므로, 폴더만 복사하면 다른 PC에서도 설치 없이 동작합니다. `yt-dlp -v`의 `exe versions:` 줄에 ffmpeg가 나오면 찾은 것입니다.
 
 ## 재생목록
 
@@ -82,7 +83,7 @@ Windows 버전(루트)과 Mac 버전(`mac/`)이 있습니다. 화면과 동작�
 - `web.bat`도 ASCII로 저장합니다(`Set-Content -Encoding ASCII`).
 - 이 PC의 git은 `core.autocrlf=true`입니다. `.gitattributes`로 `*.command`, `*.py`, `*.sh`는 LF, `*.bat`는 CRLF로 고정했습니다. Mac 스크립트가 CRLF가 되면 bash가 `\r` 때문에 실행하지 못합니다.
 - `mac/web.command`와 `mac/web/server.py`는 git에 실행 권한(100755)으로 기록되어 있습니다. 새 실행 파일을 추가하면 `git update-index --chmod=+x <파일>`로 권한을 기록하세요.
-- `.gitignore`로 제외하는 것: `yt-dlp.exe`, `mac/yt-dlp_macos`(크고 자동 업데이트됨), 받은 미디어 파일, `__pycache__/`, `YT-mac.zip`.
+- `.gitignore`로 제외하는 것: `yt-dlp.exe`, `mac/yt-dlp_macos`(크고 자동 업데이트됨), `ffmpeg.exe`, `ffprobe.exe`(각 약 80MB), 받은 미디어 파일, `__pycache__/`, `YT-mac.zip`.
 
 ### Mac으로 옮기기
 
