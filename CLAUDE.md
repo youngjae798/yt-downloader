@@ -12,7 +12,7 @@ Windows 버전(루트)과 Mac 버전(`mac/`)이 있습니다. 화면과 동작�
 | `web/server.ps1` | Windows 로컬 웹서버(PowerShell 5.1, `System.Net.HttpListener`). 설치할 것 없음 |
 | `web/index.html` | Windows 화면. 주소 입력, 붙여넣기 / 초기화 / 다운로드 / 중지 버튼, MP4·MP3 선택, 실시간 로그 |
 | `yt-dlp.exe` | 다운로더 본체. 실행할 때마다 `-U`로 자동 업데이트됨. 받자마자 쓸 수 있게 git에 넣음(업데이트되면 변경으로 표시됨) |
-| `ffmpeg.exe`, `ffprobe.exe` | MP4 합치기·MP3 변환용. `yt-dlp.exe` 옆에 두어 PATH 설정 없이 동작. git에는 넣지 않음(`.gitignore`) |
+| `ffmpeg.exe`, `ffprobe.exe` | MP4 합치기·MP3 변환용. `yt-dlp.exe` 옆에 두어 PATH 설정 없이 동작. git에 넣음(각 약 80MB) |
 | `mac/web.command` | Mac 실행용. Finder에서 더블클릭 |
 | `mac/web/server.py` | Mac 로컬 웹서버(Python 표준 라이브러리만 사용) |
 | `mac/web/index.html` | Mac 화면. Windows 화면과 거의 같음(글꼴, 저장 폴더 표시 방식만 다름) |
@@ -84,7 +84,8 @@ Windows 버전(루트)과 Mac 버전(`mac/`)이 있습니다. 화면과 동작�
 - 이 PC의 git은 `core.autocrlf=true`입니다. `.gitattributes`로 `*.command`, `*.py`, `*.sh`는 LF, `*.bat`는 CRLF로 고정했습니다. Mac 스크립트가 CRLF가 되면 bash가 `\r` 때문에 실행하지 못합니다.
 - `mac/web.command`와 `mac/web/server.py`는 git에 실행 권한(100755)으로 기록되어 있습니다. 새 실행 파일을 추가하면 `git update-index --chmod=+x <파일>`로 권한을 기록하세요.
 - `yt-dlp.exe`(약 24MB)는 git에 넣었습니다. `-U`로 업데이트되면 `git status`에 변경으로 나오는데, 필요할 때만 커밋하세요.
-- `.gitignore`로 제외하는 것: `mac/yt-dlp_macos`(크고 자동 업데이트됨), `ffmpeg.exe`, `ffprobe.exe`(각 약 80MB), 받은 미디어 파일, `__pycache__/`, `YT-mac.zip`.
+- `ffmpeg.exe`, `ffprobe.exe`(각 약 80MB)도 git에 넣었습니다. GitHub의 파일 한도는 100MB이고, 50MB가 넘으면 푸시할 때 경고가 나옵니다.
+- `.gitignore`로 제외하는 것: `mac/yt-dlp_macos`(크고 자동 업데이트됨), 받은 미디어 파일, `__pycache__/`, `YT-mac.zip`.
 
 ### Mac으로 옮기기
 

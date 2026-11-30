@@ -1,10 +1,6 @@
 # Mac yt-dlp binary: large and self-updating (-U), download separately
-# (yt-dlp.exe is committed so a fresh clone works on Windows right away)
+# (yt-dlp.exe, ffmpeg.exe and ffprobe.exe are committed so a fresh clone works on Windows right away)
 mac/yt-dlp_macos
-
-# ffmpeg next to yt-dlp.exe so the folder works on other PCs without ffmpeg on PATH (large binaries)
-ffmpeg.exe
-ffprobe.exe
 
 # Downloaded media and partial downloads
 *.mp4
