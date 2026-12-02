@@ -33,6 +33,12 @@ for d in ("/opt/homebrew/bin", "/usr/local/bin"):
     if os.path.isdir(d) and d not in os.environ.get("PATH", "").split(os.pathsep):
         os.environ["PATH"] = d + os.pathsep + os.environ.get("PATH", "")
 
+# yt-dlp scans every PATH folder for a JS runtime and crashes on an unreachable
+# network path (seen on Windows: a stale \\wsl.localhost\... entry -> WinError 1326).
+os.environ["PATH"] = os.pathsep.join(
+    p for p in os.environ.get("PATH", "").split(os.pathsep)
+    if p and not p.startswith("\\\\"))
+
 
 def find_ytdlp():
     """Return (path, can_self_update)."""

@@ -8,6 +8,11 @@ $port   = if ($env:YT_WEB_PORT) { [int]$env:YT_WEB_PORT } else { 8765 }
 $logOut = Join-Path $env:TEMP 'yt-web-out.log'
 $logErr = Join-Path $env:TEMP 'yt-web-err.log'
 
+# yt-dlp scans every PATH folder for a JS runtime and crashes on an unreachable
+# network path (e.g. a stale \\wsl.localhost\... entry -> WinError 1326).
+# Drop UNC entries for this process; yt-dlp inherits the cleaned PATH.
+$env:Path = (($env:Path -split ';') | Where-Object { $_ -and $_ -notlike '\\*' }) -join ';'
+
 $modes = @{
     'mp4' = '-vU -f bestvideo+bestaudio --merge-output-format mp4'
     'mp3' = '-vU -x --audio-format mp3'

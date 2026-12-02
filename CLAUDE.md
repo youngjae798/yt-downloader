@@ -17,6 +17,7 @@ Windows 버전(루트)과 Mac 버전(`mac/`)이 있습니다. 화면과 동작�
 | `mac/web/server.py` | Mac 로컬 웹서버(Python 표준 라이브러리만 사용) |
 | `mac/web/index.html` | Mac 화면. Windows 화면과 거의 같음(글꼴, 저장 폴더 표시 방식만 다름) |
 | `mac/README.md` | Mac 사용자용 설치·사용 안내 |
+| `README.md` | GitHub 첫 화면. Windows 사용법, 동작 방식, 문제 해결, 포함된 프로그램의 라이선스 |
 
 다운로드한 파일은 프로그램 폴더에 저장됩니다. Windows는 `web/`의 상위 폴더(`yt-dlp.exe`가 있는 곳), Mac은 `mac/` 폴더입니다. 이 폴더가 yt-dlp의 작업 폴더입니다.
 
@@ -32,6 +33,7 @@ Windows 버전(루트)과 Mac 버전(`mac/`)이 있습니다. 화면과 동작�
 - `--no-playlist`: 재생목록 안에서 복사한 `watch?v=...&list=...` 주소는 그 영상 하나만 받습니다. `/playlist?list=...` 주소에는 영향이 없어 목록 전체를 받습니다.
 - Mac은 Homebrew로 설치한 yt-dlp가 스스로 업데이트하지 않으므로 `-vU` 대신 `-v`를 씁니다. `mac/` 폴더에 `yt-dlp_macos` 파일이 있으면 그 파일을 `-vU`로 실행합니다.
 - MP4 합치기와 MP3 변환에는 ffmpeg가 필요합니다. Windows는 `ffmpeg.exe`·`ffprobe.exe`를 `yt-dlp.exe`와 같은 폴더에 두었습니다(원본은 이 PC의 `C:\ffmpeg\bin`, gyan.dev essentials 빌드). Windows는 실행 파일과 같은 폴더를 PATH보다 먼저 찾으므로, 폴더만 복사하면 다른 PC에서도 설치 없이 동작합니다. `yt-dlp -v`의 `exe versions:` 줄에 ffmpeg가 나오면 찾은 것입니다.
+- PATH 정리: yt-dlp는 시작할 때 PATH의 모든 폴더에서 JS 런타임(deno, node 등)을 찾습니다. 이때 접근할 수 없는 네트워크 경로가 있으면 `OSError: [WinError 1326]` Traceback을 내고 다운로드 전에 종료됩니다. 실제 사례는 WSL 배포판을 지운 뒤 시스템 PATH에 남은 `\\wsl.localhost\Ubuntu\...`였습니다. 그래서 두 서버 모두 시작할 때 PATH에서 `\\`로 시작하는 항목을 빼고, yt-dlp는 정리된 PATH를 물려받습니다(`server.ps1` 위쪽, `server.py`의 Homebrew PATH 처리 바로 아래).
 
 ## 재생목록
 

@@ -78,6 +78,7 @@ git clone https://github.com/youngjae798/yt-downloader.git
 - **검은 창에 오류가 나고 멈춤**: 창에 나온 메시지를 확인하세요. 오류가 났을 때만 창이 닫히지 않고 남습니다.
 - **"conflicts with an existing registration"**: 프로그램이 이미 켜져 있습니다. 열려 있는 검은 창을 닫고 다시 실행하거나, 브라우저에서 `http://localhost:8765`를 여세요.
 - **다운로드가 갑자기 안 됨**: 유튜브가 바뀌어서일 수 있습니다. 보통 다음 실행 때 yt-dlp가 자동으로 업데이트되면서 해결됩니다.
+- **로그에 `Traceback`과 `WinError 1326`이 나오고 바로 실패함**: PATH 환경 변수에 접속할 수 없는 네트워크 경로(예: 지운 WSL의 `\\wsl.localhost\...`)가 남아 있어서 yt-dlp가 시작하다 멈춘 것입니다. 프로그램은 이런 경로를 자동으로 빼고 yt-dlp를 실행하므로 최신 버전으로 받으면 해결됩니다. 다른 프로그램에서도 같은 문제가 생길 수 있으니, 시스템 속성 → 환경 변수의 `Path`에서 그 항목을 지우는 것도 좋습니다.
 - **로그에 "No supported JavaScript runtime" 경고**: yt-dlp 자체 경고입니다. 일부 화질이 목록에 안 나올 수 있지만 다운로드는 됩니다.
 
 ## 포함된 프로그램과 라이선스
